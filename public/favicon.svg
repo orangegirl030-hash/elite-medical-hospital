@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="eliteBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A192F" />
+      <stop offset="65%" stop-color="#0F294A" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#eliteBg)" />
+  <path
+    d="M32 9L13.5 16.5V31.2C13.5 42.6 21.4 52 32 55.8C42.6 52 50.5 42.6 50.5 31.2V16.5L32 9Z"
+    stroke="#FFFFFF"
+    stroke-width="3"
+    stroke-linejoin="round"
+    opacity="0.95"
+  />
+  <path d="M32 20V41" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" />
+  <path
+    d="M19.5 30.5H24.8L27.4 24.8L32 36.8L36 27.6L38.6 30.5H44.5"
+    stroke="#5EEAD4"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

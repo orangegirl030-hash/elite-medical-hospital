@@ -1,0 +1,17 @@
+{
+  "name": "مستشفى إيليت الطبي | Elite Medical Hospital",
+  "short_name": "ELITE MEDICAL",
+  "description": "منصة مستشفى إيليت الطبي المتكاملة — Elite Medical Hospital Digital Healthcare Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0A192F",
+  "icons": [
+    {
+      "src": "/images/logo.jpg",
+      "sizes": "1024x682",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

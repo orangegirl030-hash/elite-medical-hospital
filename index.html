@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elite Medical Hospital | منصة مستشفى إيليت الطبي المتكاملة</title>
+    <meta name="application-name" content="ELITE MEDICAL" />
+    <meta name="theme-color" content="#0A192F" />
+    <meta name="description" content="منصة مستشفى إيليت الطبي المتكاملة (ELITE MEDICAL): الموقع التعريفي، حجز المواعيد الذكي، بوابة المرضى، المساعد الطبي الذكي، ولوحة الإدارة الاحترافية ثنائية اللغة." />
+    <meta property="og:site_name" content="ELITE MEDICAL — Elite Medical Hospital" />
+    <meta property="og:title" content="Elite Medical Hospital | منصة مستشفى إيليت الطبي المتكاملة" />
+    <meta property="og:description" content="منصة مستشفى إيليت الطبي المتكاملة: حجز المواعيد، بوابة المرضى، والاستشارات الذكية." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg" />
+    <link rel="apple-touch-icon" href="/images/logo.jpg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var savedTheme = localStorage.getItem('elite_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : (prefersDark ? 'dark' : 'light');
+          if (theme === 'dark') document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+
+          var savedLang = localStorage.getItem('elite_lang');
+          var lang = savedLang === 'en' ? 'en' : 'ar';
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

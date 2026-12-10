@@ -1,0 +1,453 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'khadijaalmasoodi3@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isApprovedStaff() {
+      return isAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/staff_users/$(request.auth.uid))
+      );
+    }
+
+    function isApprovedUser() {
+      return isAdmin() || isApprovedStaff() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/approved_users/$(request.auth.uid))
+      );
+    }
+
+    // Pre-approved email invite verification (prevents uninvited users from self-approving)
+    function hasValidEmailInvite(emailHash, expectedRole) {
+      return isVerified() &&
+        isValidId(emailHash) &&
+        expectedRole != 'system_admin' &&
+        exists(/databases/$(database)/documents/approved_emails/$(emailHash)) &&
+        get(/databases/$(database)/documents/approved_emails/$(emailHash)).data.isActive == true &&
+        get(/databases/$(database)/documents/approved_emails/$(emailHash)).data.email == request.auth.token.email &&
+        get(/databases/$(database)/documents/approved_emails/$(emailHash)).data.role == expectedRole;
+    }
+
+    // Connection health check
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Validation Helpers ---
+    function isValidAccessMarker(data, uid) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'emailHash', 'approvedBy', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        (!('role' in data) || (data.role is string && data.role.size() <= 60)) &&
+        (!('emailHash' in data) || isValidId(data.emailHash)) &&
+        (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 128));
+    }
+
+    function isValidApprovedEmail(data, emailHash) {
+      return data.keys().hasAll(['id', 'email', 'displayName', 'role', 'addedBy', 'isActive', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'email', 'displayName', 'role', 'addedBy', 'isActive', 'createdAt']) &&
+        data.id == emailHash &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['patient', 'hospital_director', 'receptionist', 'booking_officer', 'doctor', 'content_manager', 'admin_staff'] &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.isActive is bool;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'approvalStatus', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'approvalStatus', 'approvedBy', 'approvedAt', 'emailHash', 'photoURL', 'preferredLanguage', 'preferredTheme', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        data.role in ['patient', 'system_admin', 'hospital_director', 'receptionist', 'booking_officer', 'doctor', 'content_manager', 'admin_staff'] &&
+        data.approvalStatus in ['pending', 'approved', 'rejected'] &&
+        (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 128)) &&
+        (!('approvedAt' in data) || (data.approvedAt is string && data.approvedAt.size() <= 40)) &&
+        (!('emailHash' in data) || isValidId(data.emailHash)) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        (!('preferredLanguage' in data) || data.preferredLanguage in ['ar', 'en']) &&
+        (!('preferredTheme' in data) || data.preferredTheme in ['light', 'dark']);
+    }
+
+    function isValidUserPii(data) {
+      return data.keys().hasAll(['email']) &&
+        data.keys().hasOnly(['email', 'phone', 'nationalId', 'dateOfBirth', 'address', 'insuranceProvider', 'updatedAt']) &&
+        data.email is string && data.email.size() <= 160 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 40)) &&
+        (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 30)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+        (!('insuranceProvider' in data) || (data.insuranceProvider is string && data.insuranceProvider.size() <= 120));
+    }
+
+    function isValidPatientRecord(data, patientId) {
+      return data.keys().hasAll(['id', 'nameAr', 'nameEn', 'registeredAt']) &&
+        data.keys().hasOnly(['id', 'nameAr', 'nameEn', 'email', 'phone', 'nationalId', 'dateOfBirth', 'gender', 'insuranceProvider', 'registeredAt', 'visitsCount']) &&
+        data.id == patientId &&
+        isValidId(data.id) &&
+        data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 140 &&
+        data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 140 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 40)) &&
+        (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 30)) &&
+        (!('gender' in data) || data.gender in ['male', 'female']) &&
+        (!('insuranceProvider' in data) || (data.insuranceProvider is string && data.insuranceProvider.size() <= 120)) &&
+        data.registeredAt is string && data.registeredAt.size() <= 30 &&
+        (!('visitsCount' in data) || (data.visitsCount is number && data.visitsCount >= 0));
+    }
+
+    function isValidDoctor(data, doctorId) {
+      return data.keys().hasAll(['id', 'nameAr', 'nameEn', 'departmentId', 'isAvailable', 'isApproved']) &&
+        data.keys().hasOnly(['id', 'nameAr', 'nameEn', 'specialtyAr', 'specialtyEn', 'qualificationsAr', 'qualificationsEn', 'experienceSummaryAr', 'experienceSummaryEn', 'bioAr', 'bioEn', 'departmentId', 'photoUrl', 'isAvailable', 'isApproved', 'consultationFee']) &&
+        data.id == doctorId &&
+        isValidId(data.id) &&
+        data.nameAr is string && data.nameAr.size() >= 1 && data.nameAr.size() <= 120 &&
+        data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120 &&
+        isValidId(data.departmentId) &&
+        data.isAvailable is bool &&
+        data.isApproved is bool &&
+        (!('specialtyAr' in data) || (data.specialtyAr is string && data.specialtyAr.size() <= 140)) &&
+        (!('specialtyEn' in data) || (data.specialtyEn is string && data.specialtyEn.size() <= 140)) &&
+        (!('qualificationsAr' in data) || (data.qualificationsAr is string && data.qualificationsAr.size() <= 500)) &&
+        (!('qualificationsEn' in data) || (data.qualificationsEn is string && data.qualificationsEn.size() <= 500)) &&
+        (!('experienceSummaryAr' in data) || (data.experienceSummaryAr is string && data.experienceSummaryAr.size() <= 500)) &&
+        (!('experienceSummaryEn' in data) || (data.experienceSummaryEn is string && data.experienceSummaryEn.size() <= 500)) &&
+        (!('bioAr' in data) || (data.bioAr is string && data.bioAr.size() <= 1200)) &&
+        (!('bioEn' in data) || (data.bioEn is string && data.bioEn.size() <= 1200)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        (!('consultationFee' in data) || (data.consultationFee is number && data.consultationFee >= 0));
+    }
+
+    function isValidDoctorSchedule(data) {
+      return data.keys().hasAll(['id', 'doctorId', 'workDays', 'startHour', 'endHour', 'slotDurationMinutes']) &&
+        data.keys().hasOnly(['id', 'doctorId', 'workDays', 'startHour', 'endHour', 'breakStart', 'breakEnd', 'slotDurationMinutes', 'holidays']) &&
+        isValidId(data.id) &&
+        isValidId(data.doctorId) &&
+        data.workDays is list && data.workDays.size() <= 7 &&
+        data.startHour is string && data.startHour.size() <= 10 &&
+        data.endHour is string && data.endHour.size() <= 10 &&
+        data.slotDurationMinutes is number && data.slotDurationMinutes >= 5 && data.slotDurationMinutes <= 240 &&
+        (!('breakStart' in data) || (data.breakStart is string && data.breakStart.size() <= 10)) &&
+        (!('breakEnd' in data) || (data.breakEnd is string && data.breakEnd.size() <= 10)) &&
+        (!('holidays' in data) || (data.holidays is list && data.holidays.size() <= 100));
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['id', 'referenceCode', 'patientId', 'patientName', 'doctorId', 'departmentId', 'date', 'timeSlot', 'slotId', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'referenceCode', 'patientId', 'patientName', 'patientPhone', 'patientEmail', 'doctorId', 'departmentId', 'date', 'timeSlot', 'slotId', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.referenceCode is string && data.referenceCode.size() >= 3 && data.referenceCode.size() <= 40 &&
+        isValidId(data.patientId) &&
+        data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 120 &&
+        (!('patientPhone' in data) || (data.patientPhone is string && data.patientPhone.size() <= 40)) &&
+        (!('patientEmail' in data) || (data.patientEmail is string && data.patientEmail.size() <= 160)) &&
+        isValidId(data.doctorId) &&
+        isValidId(data.departmentId) &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+        data.timeSlot is string && data.timeSlot.size() >= 4 && data.timeSlot.size() <= 20 &&
+        isValidId(data.slotId) &&
+        data.status in ['pending', 'confirmed', 'completed', 'cancelled'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 600));
+    }
+
+    function isValidAppointmentSlot(data) {
+      return data.keys().hasAll(['doctorId', 'date', 'timeSlot', 'bookedBy', 'appointmentId']) &&
+        data.keys().hasOnly(['doctorId', 'date', 'timeSlot', 'bookedBy', 'appointmentId', 'createdAt']) &&
+        isValidId(data.doctorId) &&
+        data.date is string && data.date.size() <= 20 &&
+        data.timeSlot is string && data.timeSlot.size() <= 20 &&
+        isValidId(data.bookedBy) &&
+        isValidId(data.appointmentId);
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['id', 'senderName', 'subject', 'body', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'senderId', 'senderName', 'email', 'category', 'subject', 'body', 'status', 'replyText', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+        data.status in ['new', 'in_progress', 'resolved'] &&
+        (!('senderId' in data) || isValidId(data.senderId)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
+        (!('replyText' in data) || (data.replyText is string && data.replyText.size() <= 2000));
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorId', 'actorRole', 'action', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'actorId', 'actorName', 'actorRole', 'action', 'targetCollection', 'targetId', 'details', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.actorId) &&
+        (!('actorName' in data) || (data.actorName is string && data.actorName.size() <= 120)) &&
+        data.actorRole is string && data.actorRole.size() <= 60 &&
+        data.action is string && data.action.size() <= 120 &&
+        (!('targetCollection' in data) || (data.targetCollection is string && data.targetCollection.size() <= 80)) &&
+        (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128)) &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 500));
+    }
+
+    // --- Role & Approval Registries ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAccessMarker(incoming(), userId);
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /staff_users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isValidAccessMarker(incoming(), userId) && (
+        isAdmin() || (
+          isVerified() &&
+          isOwner(userId) &&
+          'emailHash' in incoming() &&
+          'role' in incoming() &&
+          incoming().role in ['hospital_director', 'receptionist', 'booking_officer', 'doctor', 'content_manager', 'admin_staff'] &&
+          hasValidEmailInvite(incoming().emailHash, incoming().role)
+        )
+      );
+      allow update, delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /approved_users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isValidAccessMarker(incoming(), userId) && (
+        isAdmin() || (
+          isVerified() &&
+          isOwner(userId) &&
+          'emailHash' in incoming() &&
+          'role' in incoming() &&
+          hasValidEmailInvite(incoming().emailHash, incoming().role)
+        )
+      );
+      allow update, delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /approved_emails/{emailHash} {
+      allow get: if isVerified() && isValidId(emailHash) && (
+        isAdmin() ||
+        (resource != null && resource.data.email == request.auth.token.email)
+      );
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(emailHash) && isValidApprovedEmail(incoming(), emailHash);
+      allow delete: if isAdmin() && isValidId(emailHash);
+    }
+
+    // --- Users & Isolated PII ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) && (
+          isAdmin() ||
+          (incoming().role == 'patient' && incoming().approvalStatus == 'pending') ||
+          ('emailHash' in incoming() && incoming().approvalStatus == 'approved' && hasValidEmailInvite(incoming().emailHash, incoming().role))
+        );
+      allow update: if isVerified() && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().approvalStatus == existing().approvalStatus &&
+            incoming().uid == existing().uid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'preferredLanguage', 'preferredTheme', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create, update: if isVerified() && isValidId(userId) && isValidId(docId) &&
+          (isOwner(userId) || isAdmin()) && isValidUserPii(incoming());
+        allow delete: if isAdmin();
+      }
+    }
+
+    // --- Strictly Protected Patient Records (No unauthenticated or unapproved access) ---
+    match /patients/{patientId} {
+      allow get: if isValidId(patientId) && (
+        isApprovedStaff() ||
+        (isApprovedUser() && patientId == request.auth.uid && existing().id == request.auth.uid)
+      );
+      allow list: if isApprovedStaff() || (isApprovedUser() && resource.data.id == request.auth.uid);
+      allow create, update: if isValidId(patientId) && isValidPatientRecord(incoming(), patientId) && (
+        isApprovedStaff() ||
+        (isApprovedUser() && patientId == request.auth.uid)
+      );
+      allow delete: if isAdmin() && isValidId(patientId);
+    }
+
+    // --- Strictly Protected Doctors & Schedules (Blocked for unauthenticated/unapproved visitors) ---
+    match /doctors/{doctorId} {
+      allow get: if isValidId(doctorId) && (isApprovedUser() || isApprovedStaff());
+      allow list: if isApprovedUser() || isApprovedStaff();
+      allow create, update: if isAdmin() && isValidId(doctorId) && isValidDoctor(incoming(), doctorId);
+      allow delete: if isAdmin() && isValidId(doctorId);
+    }
+
+    match /doctor_schedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && (isApprovedUser() || isApprovedStaff());
+      allow list: if isApprovedUser() || isApprovedStaff();
+      allow create, update: if isAdmin() && isValidId(scheduleId) && isValidDoctorSchedule(incoming());
+      allow delete: if isAdmin() && isValidId(scheduleId);
+    }
+
+    // --- Public Institutional Catalog & CMS Collections (Non-PII, Admin-Write Only) ---
+    match /departments/{departmentId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidId(departmentId);
+    }
+
+    match /services/{serviceId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    match /blog_posts/{postId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidId(postId);
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /faqs/{faqId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidId(faqId);
+    }
+
+    match /system_settings/{settingId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // --- Protected Appointments & Conflict Slot Locks (Approved Users & Staff Only) ---
+    match /appointment_slots/{slotId} {
+      allow get, list: if isApprovedUser() || isApprovedStaff();
+      allow create: if (isApprovedUser() || isApprovedStaff()) && isValidId(slotId) && isValidAppointmentSlot(incoming()) &&
+        (incoming().bookedBy == request.auth.uid || isApprovedStaff());
+      allow update, delete: if isApprovedStaff() || ((isApprovedUser()) && isValidId(slotId) && existing().bookedBy == request.auth.uid);
+    }
+
+    match /appointments/{appointmentId} {
+      allow get: if isValidId(appointmentId) && ((isApprovedUser() && existing().patientId == request.auth.uid) || isApprovedStaff());
+      allow list: if (isApprovedUser() && resource.data.patientId == request.auth.uid) || isApprovedStaff();
+      allow create: if (isApprovedUser() || isApprovedStaff()) && isValidId(appointmentId) && isValidAppointment(incoming()) &&
+        (isApprovedStaff() || (incoming().patientId == request.auth.uid && incoming().status == 'pending')) &&
+        existsAfter(/databases/$(database)/documents/appointment_slots/$(incoming().slotId));
+      allow update: if (isApprovedUser() || isApprovedStaff()) && isValidId(appointmentId) && isValidAppointment(incoming()) && (
+        isApprovedStaff() || (
+          existing().patientId == request.auth.uid &&
+          existing().status in ['pending', 'confirmed'] &&
+          incoming().status == 'cancelled' &&
+          incoming().patientId == existing().patientId &&
+          incoming().doctorId == existing().doctorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(appointmentId);
+    }
+
+    // --- Patient Clinical Records (Strictly Isolated to Approved Patient Owner or Approved Staff) ---
+    match /visits/{visitId} {
+      allow get: if isValidId(visitId) && ((isApprovedUser() && existing().patientId == request.auth.uid) || isApprovedStaff());
+      allow list: if (isApprovedUser() && resource.data.patientId == request.auth.uid) || isApprovedStaff();
+      allow create, update: if isApprovedStaff() && isValidId(visitId);
+      allow delete: if isAdmin() && isValidId(visitId);
+    }
+
+    match /medical_records/{recordId} {
+      allow get: if isValidId(recordId) && ((isApprovedUser() && existing().patientId == request.auth.uid) || isApprovedStaff());
+      allow list: if (isApprovedUser() && resource.data.patientId == request.auth.uid) || isApprovedStaff();
+      allow create, update: if isApprovedStaff() && isValidId(recordId);
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    match /medical_documents/{documentId} {
+      allow get: if isValidId(documentId) && ((isApprovedUser() && existing().patientId == request.auth.uid) || isApprovedStaff());
+      allow list: if (isApprovedUser() && resource.data.patientId == request.auth.uid) || isApprovedStaff();
+      allow create, update: if isApprovedStaff() && isValidId(documentId);
+      allow delete: if isAdmin() && isValidId(documentId);
+    }
+
+    // --- Messages & Notifications ---
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && ((isApprovedUser() && existing().senderId == request.auth.uid) || isApprovedStaff());
+      allow list: if (isApprovedUser() && resource.data.senderId == request.auth.uid) || isApprovedStaff();
+      allow create: if isValidId(messageId) && isValidMessage(incoming()) &&
+        incoming().status == 'new' &&
+        (!('senderId' in incoming()) || (isApprovedUser() && incoming().senderId == request.auth.uid));
+      allow update, delete: if isApprovedStaff() && isValidId(messageId);
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && ((isApprovedUser() && existing().userId == request.auth.uid) || isApprovedStaff());
+      allow list: if (isApprovedUser() && resource.data.userId == request.auth.uid) || isApprovedStaff();
+      allow create: if (isApprovedUser() || isApprovedStaff()) && isValidId(notificationId) && (incoming().userId == request.auth.uid || isApprovedStaff());
+      allow update: if (isApprovedUser() || isApprovedStaff()) && isValidId(notificationId) && (
+        isApprovedStaff() || (
+          existing().userId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // --- Immutable Audit Logs ---
+    match /audit_logs/{logId} {
+      allow get, list: if isApprovedStaff();
+      allow create: if (isApprovedUser() || isApprovedStaff()) && isValidId(logId) && isValidAuditLog(incoming()) && incoming().actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

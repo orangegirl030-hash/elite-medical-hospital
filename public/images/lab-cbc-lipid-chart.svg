@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520">
+  <rect width="960" height="520" fill="#f8fafc" rx="14" />
+  <rect x="16" y="16" width="928" height="488" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" rx="10" />
+
+  <!-- Top Banner -->
+  <rect x="16" y="16" width="928" height="64" fill="#0a192f" rx="10" />
+  <rect x="16" y="64" width="928" height="16" fill="#0a192f" />
+  <text x="42" y="52" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="bold">ELITE MEDICAL CENTRAL LAB · BIOMARKER ANALYZER</text>
+  <text x="918" y="52" text-anchor="end" fill="#5eead4" font-family="monospace" font-size="14" font-weight="bold">STATUS: WITHIN REFERENCE RANGE</text>
+
+  <!-- Column Headers -->
+  <text x="44" y="114" fill="#475569" font-family="Arial, sans-serif" font-size="13" font-weight="bold">BIOMARKER PANEL</text>
+  <text x="340" y="114" fill="#475569" font-family="Arial, sans-serif" font-size="13" font-weight="bold">RESULT</text>
+  <text x="470" y="114" fill="#475569" font-family="Arial, sans-serif" font-size="13" font-weight="bold">REFERENCE RANGE</text>
+  <text x="690" y="114" fill="#475569" font-family="Arial, sans-serif" font-size="13" font-weight="bold">INDICATOR POSITION</text>
+  <line x1="36" y1="126" x2="924" y2="126" stroke="#e2e8f0" stroke-width="1.5" />
+
+  <!-- Row 1: Glucose -->
+  <text x="44" y="164" fill="#0f172a" font-family="Arial, sans-serif" font-size="15" font-weight="bold">Fasting Blood Glucose</text>
+  <text x="340" y="164" fill="#0d9488" font-family="monospace" font-size="16" font-weight="bold">94 mg/dL</text>
+  <text x="470" y="164" fill="#64748b" font-family="monospace" font-size="14">70 - 99 mg/dL</text>
+  <rect x="690" y="150" width="210" height="14" rx="7" fill="#e2e8f0" />
+  <rect x="720" y="150" width="120" height="14" rx="7" fill="#bbf7d0" />
+  <circle cx="810" cy="157" r="8" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
+  <line x1="36" y1="186" x2="924" y2="186" stroke="#f1f5f9" stroke-width="1" />
+
+  <!-- Row 2: Total Cholesterol -->
+  <text x="44" y="224" fill="#0f172a" font-family="Arial, sans-serif" font-size="15" font-weight="bold">Total Cholesterol</text>
+  <text x="340" y="224" fill="#0d9488" font-family="monospace" font-size="16" font-weight="bold">172 mg/dL</text>
+  <text x="470" y="224" fill="#64748b" font-family="monospace" font-size="14">&lt; 200 mg/dL</text>
+  <rect x="690" y="210" width="210" height="14" rx="7" fill="#e2e8f0" />
+  <rect x="705" y="210" width="135" height="14" rx="7" fill="#bbf7d0" />
+  <circle cx="792" cy="217" r="8" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
+  <line x1="36" y1="246" x2="924" y2="246" stroke="#f1f5f9" stroke-width="1" />
+
+  <!-- Row 3: HDL Cholesterol -->
+  <text x="44" y="284" fill="#0f172a" font-family="Arial, sans-serif" font-size="15" font-weight="bold">HDL Cholesterol</text>
+  <text x="340" y="284" fill="#0d9488" font-family="monospace" font-size="16" font-weight="bold">54 mg/dL</text>
+  <text x="470" y="284" fill="#64748b" font-family="monospace" font-size="14">&gt; 40 mg/dL</text>
+  <rect x="690" y="270" width="210" height="14" rx="7" fill="#e2e8f0" />
+  <rect x="735" y="270" width="145" height="14" rx="7" fill="#bbf7d0" />
+  <circle cx="825" cy="277" r="8" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
+  <line x1="36" y1="306" x2="924" y2="306" stroke="#f1f5f9" stroke-width="1" />
+
+  <!-- Row 4: Triglycerides -->
+  <text x="44" y="344" fill="#0f172a" font-family="Arial, sans-serif" font-size="15" font-weight="bold">Triglycerides</text>
+  <text x="340" y="344" fill="#0d9488" font-family="monospace" font-size="16" font-weight="bold">128 mg/dL</text>
+  <text x="470" y="344" fill="#64748b" font-family="monospace" font-size="14">&lt; 150 mg/dL</text>
+  <rect x="690" y="330" width="210" height="14" rx="7" fill="#e2e8f0" />
+  <rect x="705" y="330" width="130" height="14" rx="7" fill="#bbf7d0" />
+  <circle cx="786" cy="337" r="8" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
+  <line x1="36" y1="366" x2="924" y2="366" stroke="#f1f5f9" stroke-width="1" />
+
+  <!-- Row 5: Hemoglobin (CBC) -->
+  <text x="44" y="404" fill="#0f172a" font-family="Arial, sans-serif" font-size="15" font-weight="bold">Hemoglobin (CBC)</text>
+  <text x="340" y="404" fill="#0d9488" font-family="monospace" font-size="16" font-weight="bold">14.2 g/dL</text>
+  <text x="470" y="404" fill="#64748b" font-family="monospace" font-size="14">13.0 - 17.5 g/dL</text>
+  <rect x="690" y="390" width="210" height="14" rx="7" fill="#e2e8f0" />
+  <rect x="720" y="390" width="130" height="14" rx="7" fill="#bbf7d0" />
+  <circle cx="785" cy="397" r="8" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
+
+  <!-- Footer Stamp -->
+  <rect x="36" y="438" width="888" height="44" rx="8" fill="#f0fdfa" stroke="#99f6e4" />
+  <text x="54" y="465" fill="#0f766e" font-family="Arial, sans-serif" font-size="13" font-weight="bold">VERIFIED BY CENTRAL PATHOLOGY LABORATORY · QUALITY CONTROL PASSED</text>
+  <text x="904" y="465" text-anchor="end" fill="#0f766e" font-family="monospace" font-size="12">QC-ID #LAB-2026-9941</text>
+</svg>
