@@ -23,12 +23,22 @@ import {
   Visit,
 } from '../types/hospital';
 
-export const HERO_IMAGE = '/src/assets/images/hero_hospital_architecture_1794588344551.jpg';
-export const SURGICAL_SUITE_IMAGE = '/src/assets/images/facility_surgical_suite_1794588343224.jpg';
-export const DIAGNOSTIC_LAB_IMAGE = '/src/assets/images/facility_diagnostic_lab_1794588343814.jpg';
-export const EMERGENCY_DEPT_IMAGE = '/src/assets/images/elite_emergency_department.png';
-export const DOCTOR_PORTRAIT_MALE = '/src/assets/images/doctor_portrait_1_1794588343728.jpg';
-export const DOCTOR_PORTRAIT_FEMALE = '/src/assets/images/doctor_portrait_2_1794588345374.jpg';
+// Bundle images with Vite so they are emitted into dist/ and shipped inside the Android APK.
+import heroImg from '../assets/images/hero_hospital_architecture_1794588344551.jpg';
+import surgicalImg from '../assets/images/facility_surgical_suite_1794588343224.jpg';
+import diagnosticImg from '../assets/images/facility_diagnostic_lab_1794588343814.jpg';
+import emergencyImg from '../assets/images/elite_emergency_department.png';
+import receptionImg from '../assets/images/elite_hospital_reception.png';
+import doctorMale from '../assets/images/doctor_portrait_1_1794588343728.jpg';
+import doctorFemale from '../assets/images/doctor_portrait_2_1794588345374.jpg';
+
+export const HERO_IMAGE = heroImg;
+export const SURGICAL_SUITE_IMAGE = surgicalImg;
+export const DIAGNOSTIC_LAB_IMAGE = diagnosticImg;
+export const EMERGENCY_DEPT_IMAGE = emergencyImg;
+export const RECEPTION_IMAGE = receptionImg;
+export const DOCTOR_PORTRAIT_MALE = doctorMale;
+export const DOCTOR_PORTRAIT_FEMALE = doctorFemale;
 
 const fullAccess = { read: true, create: true, update: true, delete: true, approve: true };
 const readOnly = { read: true, create: false, update: false, delete: false, approve: false };

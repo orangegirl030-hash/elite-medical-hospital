@@ -65,7 +65,7 @@ export const HomePage: React.FC<{ onNavigate: (path: string) => void }> = ({
   const heroSlides = [
     {
       id: 'reception',
-      image: '/src/assets/images/hero_hospital_architecture_1794588344551.jpg',
+      image: HERO_IMAGE,
       badge: lang === 'ar' ? 'صرح طبي حديث · استقبال وتوجيه سريري' : 'Modern Medical Complex · Grand Reception',
       title: lang === 'ar' ? settings.hospitalNameAr : settings.hospitalNameEn,
       subtitle: lang === 'ar' ? settings.emergencyNoteAr : settings.emergencyNoteEn,
@@ -73,7 +73,7 @@ export const HomePage: React.FC<{ onNavigate: (path: string) => void }> = ({
     },
     {
       id: 'surgical',
-      image: '/src/assets/images/facility_surgical_suite_1794588343224.jpg',
+      image: SURGICAL_SUITE_IMAGE,
       badge: lang === 'ar' ? 'تجهيزات متطورة · أجنحة جراحية وتشخيصية' : 'Advanced Technology · Surgical Suites',
       title: lang === 'ar' ? 'أحدث التقنيات التشخيصية وغرف العمليات المتطورة' : 'Advanced Diagnostic Suites & Smart Surgical Operatories',
       subtitle: lang === 'ar' ? 'معايير أمان سريري دقيقة ومناظير جراحية متقدمة' : 'Accredited international clinical safety & robotic surgical suites',

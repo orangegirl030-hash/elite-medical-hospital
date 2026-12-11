@@ -33,6 +33,10 @@ import { useI18n } from '../contexts/I18nContext';
 import { useHospital } from '../contexts/HospitalContext';
 import { DepartmentIcon, MedicalImage } from './IconRegistry';
 import { RevealUp, useGsapStagger } from './MotionEffects';
+import emergencyImg from '../assets/images/elite_emergency_department.png';
+import receptionImg from '../assets/images/elite_hospital_reception.png';
+import diagnosticImg from '../assets/images/facility_diagnostic_lab_1794588343814.jpg';
+import surgicalImg from '../assets/images/facility_surgical_suite_1794588343224.jpg';
 
 interface WingMeta {
   id: string;
@@ -104,7 +108,7 @@ export const HOSPITAL_FLOORS: FloorMeta[] = [
     nameEn: 'Ground Floor',
     descAr: 'يضم الاستقبال الرئيسي، وحدة الطوارئ والإسعاف 24/7، المركز التشخيصي والمختبرات، وعيادات الأسنان.',
     descEn: 'Houses Main Reception, 24/7 Emergency & Triage, Diagnostics & Lab Hub, and Dental Clinics.',
-    imageUrl: '/src/assets/images/elite_emergency_department.png',
+    imageUrl: emergencyImg,
     matchKeywords: ['الطابق الأرضي', 'Ground Floor'],
     highlights: [
       { labelAr: 'الطوارئ 24/7', labelEn: '24/7 Emergency', iconKey: 'siren' },
@@ -121,7 +125,7 @@ export const HOSPITAL_FLOORS: FloorMeta[] = [
     nameEn: 'First Floor',
     descAr: 'يضم عيادات الباطنية، طب الأطفال، الأنف والأذن والحنجرة، وطب العيون.',
     descEn: 'Houses Internal Medicine, Pediatrics, ENT, and Ophthalmology outpatient clinics.',
-    imageUrl: '/src/assets/images/elite_hospital_reception.png',
+    imageUrl: receptionImg,
     matchKeywords: ['الطابق الأول', 'Floor 1'],
     highlights: [
       { labelAr: 'الطب الباطني', labelEn: 'Internal Medicine', iconKey: 'clinic' },
@@ -138,7 +142,7 @@ export const HOSPITAL_FLOORS: FloorMeta[] = [
     nameEn: 'Second Floor',
     descAr: 'يضم مركز أمراض القلب والأوعية الدموية، جراحة العظام، وعيادات المخ والأعصاب.',
     descEn: 'Houses Cardiology & Vascular Care, Orthopedics, and Neurology specialty clinics.',
-    imageUrl: '/src/assets/images/facility_diagnostic_lab_1794588343814.jpg',
+    imageUrl: diagnosticImg,
     matchKeywords: ['الطابق الثاني', 'Floor 2'],
     highlights: [
       { labelAr: 'مركز القلب', labelEn: 'Cardiology', iconKey: 'cardio' },
@@ -154,7 +158,7 @@ export const HOSPITAL_FLOORS: FloorMeta[] = [
     nameEn: 'Third Floor & Surgical Suites',
     descAr: 'يضم قسم النساء والولادة، وأجنحة العمليات والجراحة العامة والمناظير المتقدمة.',
     descEn: 'Houses Obstetrics & Gynecology, General Surgery, and advanced laparoscopic operating suites.',
-    imageUrl: '/src/assets/images/facility_surgical_suite_1794588343224.jpg',
+    imageUrl: surgicalImg,
     matchKeywords: ['الطابق الثالث', 'الطابق الرابع', 'Floor 3', 'Floor 4'],
     highlights: [
       { labelAr: 'النساء والولادة', labelEn: 'OB/GYN', iconKey: 'obgyn' },

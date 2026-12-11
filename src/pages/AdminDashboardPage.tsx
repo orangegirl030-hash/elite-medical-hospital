@@ -297,7 +297,13 @@ export const AdminDashboardPage: React.FC<{ onNavigate: (path: string) => void }
     }
     return lang === 'ar' ? 'الاسم الكامل للموظف' : 'Staff Full Name';
   };
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Collapse the sidebar by default on small screens (mobile/tablet) so the
+  // main content area is not squeezed to ~100px wide. On desktop (>=lg) it
+  // starts expanded.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth < 1024;
+  });
   const [faqFeedbackList, setFaqFeedbackList] = useState<FaqFeedbackEntry[]>(() =>
     loadFaqFeedback()
   );
@@ -739,7 +745,7 @@ export const AdminDashboardPage: React.FC<{ onNavigate: (path: string) => void }
   };
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-hidden">
       {/* Collapsible Multi-Module Sidebar */}
       <aside
         className={`shrink-0 border-e border-[var(--border-subtle)] bg-[#0A192F] text-slate-200 flex flex-col transition-all duration-200 no-print ${

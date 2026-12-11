@@ -15,7 +15,7 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
 }) => {
   const { lang, t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [progress, setProgress] = useState(0);
   const [fitMode, setFitMode] = useState<'cover' | 'contain'>('cover');
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -32,9 +32,10 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
     const video = videoRef.current;
     if (video) {
       video.currentTime = 0;
-      video.muted = false;
-      video.volume = 1.0;
-      setIsMuted(false);
+      // Start muted so autoplay works on Android WebView (autoplay-with-sound
+      // is blocked before a user gesture). The user can unmute via the button.
+      video.muted = isMuted;
+      video.volume = isMuted ? 0 : 1.0;
 
       const playPromise = video.play();
       if (playPromise !== undefined) {
@@ -102,14 +103,25 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
   };
 
   const toggleNativeFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-        setIsFullscreen(false);
+    try {
+      if (!document.fullscreenElement) {
+        const el: any = document.documentElement;
+        if (typeof el.requestFullscreen === 'function') {
+          el.requestFullscreen()
+            .then(() => setIsFullscreen(true))
+            .catch(() => {});
+        }
+        // If the Fullscreen API is unavailable (common in Android WebView),
+        // we silently no-op rather than throwing.
+      } else {
+        if (typeof document.exitFullscreen === 'function') {
+          document.exitFullscreen()
+            .then(() => setIsFullscreen(false))
+            .catch(() => {});
+        }
       }
+    } catch {
+      // Fullscreen is unsupported in this WebView; ignore.
     }
   };
 

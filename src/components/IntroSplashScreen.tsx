@@ -20,7 +20,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
   const [effectiveDuration, setEffectiveDuration] = useState<number>(durationSeconds);
   const [timeLeft, setTimeLeft] = useState<number>(durationSeconds);
   const [progress, setProgress] = useState<number>(0);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isMuted, setIsMuted] = useState<boolean>(true);
   const [isExiting, setIsExiting] = useState<boolean>(false);
   const [restartNonce, setRestartNonce] = useState<number>(0);
   const [videoFailed, setVideoFailed] = useState<boolean>(false);
@@ -229,6 +229,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
           src={videoSrc}
           autoPlay={!prefersReducedMotion}
           playsInline
+          muted={isMuted}
           onLoadedMetadata={handleLoadedMetadata}
           onEnded={handleVideoEnded}
           onError={handleVideoError}
