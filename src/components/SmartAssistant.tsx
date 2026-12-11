@@ -18,7 +18,8 @@ import { useHospital } from '../contexts/HospitalContext';
 import {
   ARABIC_NEURAL_VOICES,
   ArabicVoiceStatus,
-  hasSuitableVoice,
+  getVoiceAvailability,
+  isSpeechSupported,
   speakInstantly,
   stopSpeech,
 } from '../utils/speechUtils';
@@ -511,10 +512,22 @@ I am here 24/7 to recommend specialties, answer scheduling questions, and analyz
     const sessionId = ++listenSessionRef.current;
     setSpeechNotice(null);
 
-    if (lang === 'en' && !hasSuitableVoice('en')) {
+    // Android WebView: never assume voices exist. Guide the user calmly if the
+    // device has no Arabic speech pack, but still attempt playback (the WebView
+    // may synthesise using the utterance lang as a fallback).
+    const availability = getVoiceAvailability(lang);
+    if (availability === 'unsupported') {
+      setSpeakingId(null);
+      setSpeechNotice(t('assistant.speechUnsupported'));
+      return;
+    }
+    if (availability === 'missing' && lang === 'en') {
       setSpeakingId(null);
       setSpeechNotice(t('assistant.voiceUnavailableEn'));
       return;
+    }
+    if (availability === 'missing' && lang === 'ar') {
+      setSpeechNotice(t('assistant.voiceUnavailableAr'));
     }
 
     setSpeakingId(msg.id);
@@ -564,6 +577,16 @@ I am here 24/7 to recommend specialties, answer scheduling questions, and analyz
 
     const sessionId = ++listenSessionRef.current;
     setSpeechNotice(null);
+
+    if (!isSpeechSupported()) {
+      setSpeakingId(null);
+      setSpeechNotice(t('assistant.speechUnsupported'));
+      return;
+    }
+    if (getVoiceAvailability('ar') === 'missing') {
+      setSpeechNotice(t('assistant.voiceUnavailableAr'));
+    }
+
     setSpeakingId('__test_voice__');
 
     speakInstantly(
@@ -912,6 +935,11 @@ I am here 24/7 to recommend specialties, answer scheduling questions, and analyz
                 {speechNotice === t('assistant.voiceUnavailableEn') && (
                   <div className="text-[10.5px] opacity-90">
                     {t('assistant.voiceInstallGuide')}
+                  </div>
+                )}
+                {speechNotice === t('assistant.voiceUnavailableAr') && (
+                  <div className="text-[10.5px] opacity-90">
+                    {t('assistant.voiceInstallGuideAr')}
                   </div>
                 )}
               </div>

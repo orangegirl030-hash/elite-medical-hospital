@@ -15,9 +15,9 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
 }) => {
   const { lang, t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [fitMode, setFitMode] = useState<'cover' | 'contain'>('cover');
+  const [fitMode, setFitMode] = useState<'cover' | 'contain'>('contain');
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // When transition opens, reset, enable audio, and play video
@@ -153,7 +153,7 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
       />
 
       {/* Top Bar with Branding, Controls, and Prominent Skip Button */}
-      <div className="relative inset-x-0 p-4 sm:p-6 flex items-center justify-between z-30 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
+      <div className="relative inset-x-0 px-4 sm:px-6 pb-4 sm:pb-6 pt-[calc(1rem+var(--safe-top))] flex items-center justify-between z-30 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
         {/* Brand info & Controls */}
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-lg">
@@ -163,18 +163,32 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
             </span>
           </div>
 
-          {/* Audio toggle with live volume state */}
+          {/* Audio toggle with live volume state — 44px touch target */}
           <button
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-            className="p-2 sm:p-2.5 rounded-full bg-black/60 hover:bg-black/80 text-white/90 hover:text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-md"
+            className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] min-w-[44px] rounded-full backdrop-blur-md border-2 transition-all cursor-pointer shadow-lg active:scale-95 ${
+              isMuted
+                ? 'bg-amber-500/25 hover:bg-amber-500/40 border-amber-300/70 text-amber-100'
+                : 'bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-300/70 text-emerald-100'
+            }`}
             title={isMuted ? (lang === 'ar' ? 'تشغيل صوت الفيديو' : 'Unmute') : (lang === 'ar' ? 'كتم الصوت' : 'Mute')}
           >
             {isMuted ? (
-              <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400" />
+              <>
+                <VolumeX className="w-5 h-5" />
+                <span className="hidden sm:inline text-xs font-bold">
+                  {lang === 'ar' ? 'تشغيل الصوت' : 'Sound'}
+                </span>
+              </>
             ) : (
-              <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 text-teal-300 animate-pulse" />
+              <>
+                <Volume2 className="w-5 h-5" />
+                <span className="hidden sm:inline text-xs font-bold">
+                  {lang === 'ar' ? 'الصوت مفعّل' : 'On'}
+                </span>
+              </>
             )}
           </button>
 
@@ -183,10 +197,10 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
             type="button"
             onClick={toggleNativeFullscreen}
             aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-            className="p-2 sm:p-2.5 rounded-full bg-black/60 hover:bg-black/80 text-white/90 hover:text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-md"
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-black/60 hover:bg-black/80 text-white/90 hover:text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-md"
             title={isFullscreen ? (lang === 'ar' ? 'الخروج من ملء الشاشة' : 'Exit Fullscreen') : (lang === 'ar' ? 'ملء الشاشة بالكامل' : 'Fullscreen')}
           >
-            {isFullscreen ? <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5 text-teal-300" /> : <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5" />}
+            {isFullscreen ? <Minimize2 className="w-5 h-5 text-teal-300" /> : <Maximize2 className="w-5 h-5" />}
           </button>
 
           {/* Fit Mode Toggle (Cover / Contain) */}
@@ -214,7 +228,7 @@ export const PageTransitionVideo: React.FC<PageTransitionVideoProps> = ({
       </div>
 
       {/* Bottom Bar: Target Page Indicator & Progress Line */}
-      <div className="relative inset-x-0 p-4 sm:p-6 flex flex-col items-center gap-2.5 z-30 pointer-events-none bg-gradient-to-t from-black/85 via-black/40 to-transparent">
+      <div className="relative inset-x-0 px-4 sm:px-6 pt-4 sm:pt-6 pb-[calc(1.5rem+var(--safe-bottom))] flex flex-col items-center gap-2.5 z-30 pointer-events-none bg-gradient-to-t from-black/85 via-black/40 to-transparent">
         {targetPathLabel && (
           <div className="text-xs sm:text-sm font-bold text-white/95 backdrop-blur-md bg-black/60 px-4 py-1.5 rounded-full border border-white/20 shadow-lg">
             {lang === 'ar' ? `الانتقال إلى: ${targetPathLabel}` : `Navigating to: ${targetPathLabel}`}

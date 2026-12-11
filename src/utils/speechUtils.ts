@@ -156,6 +156,26 @@ export function hasNaturalArabicVoice(): boolean {
   return arVoices.length > 0;
 }
 
+export type VoiceAvailability = 'unsupported' | 'unknown' | 'missing' | 'available';
+
+/**
+ * Reports whether a usable voice exists for the given language.
+ * - 'unsupported': the WebView has no speechSynthesis at all.
+ * - 'unknown': voices have not finished loading yet (Android loads them async),
+ *   so callers should still attempt playback.
+ * - 'missing': voices are loaded but none matches the language (e.g. no Arabic
+ *   speech pack installed on the device).
+ * - 'available': a matching voice was found.
+ */
+export function getVoiceAvailability(lang: 'ar' | 'en'): VoiceAvailability {
+  if (!isSpeechSupported()) return 'unsupported';
+  if (cachedVoices.length === 0) {
+    loadVoices();
+  }
+  if (cachedVoices.length === 0) return 'unknown';
+  return getVoicesForLang(lang).length > 0 ? 'available' : 'missing';
+}
+
 /**
  * Picks the best available voice for the target language, preferring a
  * specific voiceURI if the caller provided one that exists on the device.

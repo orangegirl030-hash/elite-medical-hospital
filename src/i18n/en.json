@@ -413,6 +413,9 @@
     "arabicVoiceHint": "For a clearer, more natural Arabic voice, try Microsoft Edge or enable the Arabic speech pack in your system settings.",
     "voiceUnavailableEn": "A clear English voice is not available on your current browser.",
     "voiceInstallGuide": "To enable English speech: open System Settings → Time & Language → Speech → Add English voices, then reopen your browser.",
+    "voiceUnavailableAr": "The Arabic speech pack is not installed on this device, so voice narration may sound unclear.",
+    "voiceInstallGuideAr": "To enable Arabic speech: open System Settings → Time & Language → Speech → Add Arabic voices, or install the Google Text-to-Speech app, then reopen the app.",
+    "speechUnsupported": "Voice narration is not supported on this device.",
     "voicePlaybackFailed": "Voice playback could not be started on this browser.",
     "sources": "Reference Sources",
     "quickPrompts": [

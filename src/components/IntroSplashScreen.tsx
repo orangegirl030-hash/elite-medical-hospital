@@ -20,7 +20,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
   const [effectiveDuration, setEffectiveDuration] = useState<number>(durationSeconds);
   const [timeLeft, setTimeLeft] = useState<number>(durationSeconds);
   const [progress, setProgress] = useState<number>(0);
-  const [isMuted, setIsMuted] = useState<boolean>(true);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isExiting, setIsExiting] = useState<boolean>(false);
   const [restartNonce, setRestartNonce] = useState<number>(0);
   const [videoFailed, setVideoFailed] = useState<boolean>(false);
@@ -80,16 +80,15 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
       const playPromise = video.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
-          // If browser blocks unmuted autoplay, retry on first user interaction
-          const activateOnGesture = () => {
-            const vid = videoRef.current;
-            if (!vid || completedRef.current) return;
-            vid.muted = isMuted;
-            vid.volume = isMuted ? 0 : 1.0;
-            vid.play().catch(() => {});
-          };
-          window.addEventListener('pointerdown', activateOnGesture, { once: true });
-          window.addEventListener('keydown', activateOnGesture, { once: true });
+          // Android WebView / mobile browsers block unmuted autoplay before a
+          // user gesture. Fall back silently to muted playback; the user can
+          // unmute instantly with the prominent sound button.
+          const vid = videoRef.current;
+          if (!vid || completedRef.current) return;
+          setIsMuted(true);
+          vid.muted = true;
+          vid.volume = 0;
+          vid.play().catch(() => {});
         });
       }
     }
@@ -222,7 +221,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
       }`}
     >
       {/* Background Fullscreen Video */}
-      <div className="absolute inset-0 w-full h-full overflow-hidden bg-slate-950">
+      <div className="absolute inset-0 w-full h-full overflow-hidden bg-black">
         <video
           key={`${lang}-${restartNonce}-${videoSrc}`}
           ref={videoRef}
@@ -233,7 +232,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
           onLoadedMetadata={handleLoadedMetadata}
           onEnded={handleVideoEnded}
           onError={handleVideoError}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain object-center"
         >
           <track
             kind="captions"
@@ -248,7 +247,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
       </div>
 
       {/* Top Header Bar */}
-      <header className="relative z-10 p-4 sm:p-6 flex items-center justify-between gap-4">
+      <header className="relative z-10 px-4 sm:px-6 pb-4 sm:pb-6 pt-[calc(1rem+var(--safe-top))] flex items-center justify-between gap-4">
         {/* Hospital Branding */}
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 overflow-hidden shadow-lg p-0.5 shrink-0">
@@ -276,28 +275,36 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
             type="button"
             onClick={handleLanguageSwitch}
             aria-label={t('nav.languageToggle')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/45 hover:bg-black/65 active:scale-95 text-white/90 hover:text-white text-xs font-semibold backdrop-blur-md border border-white/15 transition-all motion-reduce:transition-none cursor-pointer shadow-lg"
+            className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-black/45 hover:bg-black/65 active:scale-95 text-white/90 hover:text-white text-xs font-semibold backdrop-blur-md border border-white/15 transition-all motion-reduce:transition-none cursor-pointer shadow-lg"
           >
             <Globe className="w-3.5 h-3.5 text-sky-300 shrink-0" />
             <span>{lang === 'ar' ? 'EN' : 'AR'}</span>
           </button>
 
-          {/* Audio Toggle Button */}
+          {/* Audio Toggle Button — prominent, comfortable 44px touch target */}
           <button
             type="button"
             onClick={toggleSound}
             aria-label={isMuted ? t('intro.unmuteAria') : t('intro.muteAria')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/45 hover:bg-black/65 active:scale-95 text-white/90 hover:text-white text-xs font-semibold backdrop-blur-md border border-white/15 transition-all motion-reduce:transition-none cursor-pointer shadow-lg"
+            className={`relative inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] min-w-[44px] rounded-xl backdrop-blur-md border-2 shadow-xl transition-all motion-reduce:transition-none cursor-pointer active:scale-95 ${
+              isMuted
+                ? 'bg-amber-500/25 hover:bg-amber-500/40 border-amber-300/70 text-amber-100'
+                : 'bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-300/70 text-emerald-100'
+            }`}
           >
             {isMuted ? (
               <>
-                <VolumeX className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="hidden xs:inline">{t('intro.mutedLabel')}</span>
+                <VolumeX className="w-5 h-5 shrink-0" />
+                <span className="text-[11px] sm:text-xs font-bold">
+                  {t('intro.unmuteAria')}
+                </span>
               </>
             ) : (
               <>
-                <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="hidden xs:inline">{t('intro.audioOnLabel')}</span>
+                <Volume2 className="w-5 h-5 shrink-0" />
+                <span className="hidden sm:inline text-xs font-bold">
+                  {t('intro.audioOnLabel')}
+                </span>
               </>
             )}
           </button>
@@ -306,7 +313,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
           <button
             type="button"
             onClick={handleTriggerComplete}
-            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-sky-600 hover:from-teal-400 hover:to-sky-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-xl border border-white/20 transition-all motion-reduce:transition-none cursor-pointer hover:shadow-teal-500/25"
+            className="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-teal-500 to-sky-600 hover:from-teal-400 hover:to-sky-500 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-xl border border-white/20 transition-all motion-reduce:transition-none cursor-pointer hover:shadow-teal-500/25"
           >
             <span>
               {t('intro.skipBtn')} ({formatNumber(timeLeft)}{t('intro.secondsShort')})
@@ -317,7 +324,7 @@ export const IntroSplashScreen: React.FC<IntroSplashScreenProps> = ({
       </header>
 
       {/* Bottom Bar: Clean Linear Progress Bar Only */}
-      <footer className="relative z-10 pb-4 sm:pb-6 px-4 sm:px-8">
+      <footer className="relative z-10 px-4 sm:px-8 pb-[calc(1.5rem+var(--safe-bottom))]">
         <div className="w-full h-1.5 sm:h-2 rounded-full bg-white/20 overflow-hidden backdrop-blur-xs">
           <div
             className="h-full bg-gradient-to-r from-teal-400 via-sky-400 to-indigo-400 transition-all duration-100 ease-linear motion-reduce:transition-none rounded-full shadow-[0_0_12px_rgba(45,212,191,0.6)]"
