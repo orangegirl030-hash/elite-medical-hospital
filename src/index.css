@@ -50,6 +50,33 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  /* Prevent any horizontal scrolling on mobile (native-app feel) */
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  /* Safe-area bottom inset handled by the bottom navigation bar;
+     top inset is handled by the sticky header itself. */
+  margin: 0;
+}
+
+/* Mobile touch targets: 44px minimum tap area (iOS/Android guidelines) */
+@media (max-width: 768px) {
+  button,
+  [role='button'],
+  input,
+  select,
+  textarea,
+  a {
+    min-height: 44px;
+  }
 }
 
 html[lang="ar"] {
@@ -315,5 +342,142 @@ pre,
   body {
     background: #ffffff !important;
     color: #000000 !important;
+  }
+}
+
+/* ===========================================================
+   Native Android App UI — Bottom Sheet & Bottom Navigation
+   =========================================================== */
+
+/* Safe-area variables used across the native app shell */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-start: env(safe-area-inset-left, 0px);
+  --safe-end: env(safe-area-inset-right, 0px);
+}
+
+/* Bottom Sheet (Smart Assistant on mobile) */
+.elite-bottom-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 720px);
+  height: min(88vh, 720px);
+  background: var(--bg-surface);
+  border-top-left-radius: 1.5rem;
+  border-top-right-radius: 1.5rem;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.elite-bottom-sheet.is-open {
+  transform: translateY(0);
+}
+
+.elite-bottom-sheet::before {
+  content: '';
+  position: absolute;
+  top: 0.6rem;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  opacity: 0.6;
+}
+
+.elite-bottom-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(7, 17, 30, 0.55);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.elite-bottom-sheet-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Bottom Navigation Bar (Android native-style) */
+.elite-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  padding-bottom: var(--safe-bottom);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -4px 20px rgba(10, 25, 47, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.elite-bottom-nav .nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 52px;
+  padding: 0.4rem 0.25rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+  position: relative;
+}
+
+.elite-bottom-nav .nav-item:focus-visible {
+  outline: none;
+}
+
+.elite-bottom-nav .nav-item.is-active {
+  color: var(--accent-teal);
+}
+
+.elite-bottom-nav .nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 20%;
+  height: 3px;
+  border-bottom-left-radius: 999px;
+  border-bottom-right-radius: 999px;
+  background: var(--accent-teal);
+}
+
+.elite-bottom-nav .nav-item .nav-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke-width: 2;
+}
+
+.elite-bottom-nav .nav-item .nav-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Offset page content above the bottom nav on mobile */
+@media (max-width: 768px) {
+  .elite-app-main {
+    padding-bottom: calc(60px + var(--safe-bottom));
   }
 }

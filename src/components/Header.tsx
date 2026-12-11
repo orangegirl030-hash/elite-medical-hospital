@@ -76,7 +76,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b elite-glass transition-all duration-300 no-print ${
+      className={`sticky top-0 z-40 border-b elite-glass transition-all duration-300 no-print pt-[env(safe-area-inset-top)] ${
         isScrolled
           ? 'border-[var(--border-strong)] shadow-[0_8px_28px_-10px_rgba(10,25,47,0.14)] dark:shadow-[0_10px_30px_-10px_rgba(0,0,0,0.55)] backdrop-blur-xl'
           : 'border-[var(--border-subtle)]'
@@ -138,11 +138,12 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Zone 3: Single Clear Utility Control per Function + Primary Actions */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Search button — desktop only (mobile uses bottom nav / more menu) */}
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label={t('nav.search')}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="hidden sm:inline-flex p-2 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -151,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={toggleLang}
             aria-label={t('nav.language')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
           >
             <Globe className="w-3.5 h-3.5" />
             <span>{lang === 'ar' ? 'EN' : 'العربية'}</span>
@@ -161,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t('nav.lightMode') : t('nav.darkMode')}
-            className="p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+            className="p-2 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4 text-amber-400" />
@@ -219,7 +220,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => handleLink('/book')}
-              className="elite-btn-shine px-4 py-2 rounded-lg bg-[#0A192F] dark:bg-teal-500 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold hover:opacity-95 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+              className="hidden sm:inline-flex elite-btn-shine px-4 py-2 rounded-lg bg-[#0A192F] dark:bg-teal-500 text-white dark:text-slate-950 text-xs sm:text-sm font-semibold hover:opacity-95 whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
               {t('nav.book')}
             </button>
@@ -229,7 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Menu"
-            className="lg:hidden p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+            className="lg:hidden p-2 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

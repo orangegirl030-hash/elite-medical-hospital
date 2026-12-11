@@ -14,8 +14,11 @@ import { SmartAssistant } from './components/SmartAssistant';
 import { PageTransitionVideo } from './components/PageTransitionVideo';
 import { IntroSplashScreen } from './components/IntroSplashScreen';
 import { PlatformUserGuide } from './components/PlatformUserGuide';
+import { BottomNavigation } from './components/BottomNavigation';
 import { ScrollProgressBar } from './components/MotionEffects';
 import { BookOpen, Sparkles, X } from 'lucide-react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { HomePage } from './pages/HomePage';
 import {
   AboutPage,
@@ -204,6 +207,56 @@ const RouterShell: React.FC = () => {
   const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
   const isAdminRoute = normalizedPath === '/admin';
 
+  // Android hardware back button handling (native-app behaviour)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let listener: { remove: () => void } | null = null;
+    (async () => {
+      try {
+        listener = await CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+          // 1. Close open overlays first
+          if (isGuideOpen) {
+            setIsGuideOpen(false);
+            return;
+          }
+          if (isTransitioning) {
+            handleTransitionComplete();
+            return;
+          }
+          if (showIntro) {
+            handleIntroComplete();
+            return;
+          }
+          if (showWelcomeToast) {
+            setShowWelcomeToast(false);
+            try {
+              localStorage.setItem('elite_platform_guide_dismissed', 'true');
+            } catch {
+              /* storage disabled */
+            }
+            return;
+          }
+          // Try closing the smart assistant via custom event
+          window.dispatchEvent(new CustomEvent('close-smart-assistant'));
+          // 2. Navigate back in browser history if possible
+          if (canGoBack) {
+            window.history.back();
+          } else if (normalizedPath === '/') {
+            // At home → exit the app
+            CapacitorApp.exitApp?.();
+          } else {
+            navigate('/', { skipTransition: true });
+          }
+        });
+      } catch {
+        /* Capacitor not available */
+      }
+    })();
+    return () => {
+      listener?.remove();
+    };
+  }, [isGuideOpen, isTransitioning, showIntro, showWelcomeToast, normalizedPath]);
+
   const renderPage = () => {
     if (normalizedPath === '/') {
       return <HomePage onNavigate={navigate} />;
@@ -305,10 +358,13 @@ const RouterShell: React.FC = () => {
         />
       )}
 
-      <main className="flex-1">{renderPage()}</main>
+      <main className="flex-1 elite-app-main">{renderPage()}</main>
 
       {!isAdminRoute && <Footer onNavigate={navigate} />}
       {!isAdminRoute && <SmartAssistant onNavigate={navigate} />}
+      {!isAdminRoute && (
+        <BottomNavigation currentPath={normalizedPath} onNavigate={navigate} />
+      )}
 
       {/* 10-Second AutoPlay Intro / Splash Screen with Instant Skip */}
       {showIntro && (

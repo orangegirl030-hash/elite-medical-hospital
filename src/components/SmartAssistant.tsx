@@ -151,9 +151,14 @@ export const SmartAssistant: React.FC<{ onNavigate: (path: string) => void }> = 
         setInput(customEvent.detail.prompt);
       }
     };
+    const handleCloseAssistant = () => {
+      setOpen(false);
+    };
     window.addEventListener('open-smart-assistant', handleOpenAssistant);
+    window.addEventListener('close-smart-assistant', handleCloseAssistant);
     return () => {
       window.removeEventListener('open-smart-assistant', handleOpenAssistant);
+      window.removeEventListener('close-smart-assistant', handleCloseAssistant);
       stopAudio();
     };
   }, []);
@@ -593,28 +598,9 @@ I am here 24/7 to recommend specialties, answer scheduling questions, and analyz
 
   const quickPrompts = tArray('assistant.quickPrompts');
 
-  return (
-    <div className="fixed bottom-5 end-5 z-50 no-print">
-      {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={t('assistant.title')}
-          className="group relative flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#0A192F] dark:bg-teal-500 text-white dark:text-slate-950 shadow-xl hover:shadow-2xl hover:shadow-teal-500/25 transition-all duration-300 hover:-translate-y-1 active:translate-y-0 cursor-pointer"
-        >
-          {/* Subtle medical breathing pulse ring */}
-          <span className="absolute -inset-1 rounded-2xl bg-teal-500/20 dark:bg-teal-400/25 blur-xs elite-pulse-soft pointer-events-none -z-10 group-hover:bg-teal-500/35" />
-
-          <div className="relative flex items-center justify-center">
-            <Stethoscope className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
-            <span className="absolute -top-1 -end-1 w-2 h-2 rounded-full bg-teal-400 dark:bg-emerald-300 ring-2 ring-[#0A192F] dark:ring-teal-500 animate-ping" />
-          </div>
-          <span className="text-sm font-semibold hidden sm:inline">
-            {t('assistant.title')}
-          </span>
-        </button>
-      ) : (
-        <div className="elite-modal-enter w-[92vw] sm:w-[410px] h-[560px] max-h-[82vh] flex flex-col rounded-2xl elite-card shadow-2xl overflow-hidden">
+  // Shared chat panel markup (used by both desktop floating card & mobile bottom sheet)
+  const chatPanel = (
+    <div className="flex flex-col h-full overflow-hidden">
           {/* Header */}
           <div className="px-4 py-3 bg-[#0A192F] text-white flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -1009,7 +995,59 @@ I am here 24/7 to recommend specialties, answer scheduling questions, and analyz
             </button>
           </form>
         </div>
+  );
+
+  const triggerButton = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-label={t('assistant.title')}
+      className="group relative flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#0A192F] dark:bg-teal-500 text-white dark:text-slate-950 shadow-xl hover:shadow-2xl hover:shadow-teal-500/25 transition-all duration-300 hover:-translate-y-1 active:translate-y-0 cursor-pointer"
+    >
+      <span className="absolute -inset-1 rounded-2xl bg-teal-500/20 dark:bg-teal-400/25 blur-xs elite-pulse-soft pointer-events-none -z-10 group-hover:bg-teal-500/35" />
+      <div className="relative flex items-center justify-center">
+        <Stethoscope className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
+        <span className="absolute -top-1 -end-1 w-2 h-2 rounded-full bg-teal-400 dark:bg-emerald-300 ring-2 ring-[#0A192F] dark:ring-teal-500 animate-ping" />
+      </div>
+      <span className="text-sm font-semibold hidden sm:inline">
+        {t('assistant.title')}
+      </span>
+    </button>
+  );
+
+  return (
+    <>
+      {/* Mobile Bottom Sheet */}
+      {open && (
+        <>
+          <div
+            className={`elite-bottom-sheet-backdrop sm:hidden ${open ? 'is-open' : ''}`}
+            onClick={() => {
+              stopAudio();
+              setOpen(false);
+            }}
+          />
+          <div
+            className={`elite-bottom-sheet sm:hidden ${open ? 'is-open' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('assistant.title')}
+          >
+            {chatPanel}
+          </div>
+        </>
       )}
-    </div>
+
+      {/* Desktop floating panel + mobile trigger */}
+      <div className="fixed z-50 no-print bottom-[72px] sm:bottom-5 end-4 sm:end-5">
+        {!open ? (
+          triggerButton
+        ) : (
+          <div className="hidden sm:block elite-modal-enter w-[410px] h-[560px] max-h-[82vh] rounded-2xl elite-card shadow-2xl overflow-hidden">
+            {chatPanel}
+          </div>
+        )}
+      </div>
+    </>
   );
 };
